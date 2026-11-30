@@ -1,66 +1,29 @@
-# Sweety – Blood Glucose Tracker
+# 🍬 Sweety – Blood Glucose Tracker
 
-A full-stack web app that lets a diabetes patient record up to **4 blood glucose readings per day** and view **daily, month-to-date, and monthly reports**.
+A full-stack web app that lets a diabetes patient record up to **4 blood glucose readings per day** and view **daily, month-to-date, and monthly reports**. Includes a **doctor role** that can view reports of assigned patients.
 
-**Stack:** React · Node.js · Express · PostgreSQL · JWT Auth · Recharts
-
----
-
-## User Interface
-
-- Register page
- 
-  ![Register](assets/Register.png)
-
-- Login page
- 
-  ![Login](assets/Login.png)
-
-- Readings list (with data)
- 
-  ![Readings](assets/Readings.png)
-
-- Add reading modal
-
-  ![Modal](assets/Modal.png)
-
-- Validation error
-
-  ![Validation](assets/Validation.png)
-
-- Reports page — Daily
-
-  ![Daily](assets/Daily.png)
-
-- Reports page — Daily Chart
-
-  ![Chart](assets/Chart.png)
-
-- Reports page — Month-to-date
-
-  ![Month](assets/Month.png)
-
-- Reports page — Month-to-date Chart
-
-  ![Charts](assets/Charts.png)
+**Stack:** React · Node.js · Express · PostgreSQL · Redis (Memurai) · BullMQ · JWT Auth · Recharts
 
 ---
 
-## Features
+## ✨ Features
 
 | Feature | Details |
 |---|---|
-| **Auth** | Register / Log in. Passwords hashed with bcrypt. JWT session. |
+| **Auth** | Register / Log in. Passwords hashed with bcrypt. JWT session. Role-based access (patient / doctor). |
 | **Readings** | Add, edit, delete. 4 slots per day: Morning (fasting), After breakfast, After lunch, After dinner. |
 | **Validation** | Value 40–600 mg/dL, no future dates, 1 slot per day, max 4/day. Clear UI error messages. |
 | **Reports** | Daily · Month-to-date · Monthly. Summary: highest, lowest, average, count. Empty-state handling. |
 | **Charts** | Optional line chart per slot over the report period (Recharts). |
 | **Pagination** | `GET /readings?page=1&limit=20` |
-| **Docker** | `docker-compose.yml` for one-command startup. |
+| **Redis Caching** | Report results cached for 5 min. Auto-cleared when any reading changes. Gracefully skipped if Redis is unavailable. |
+| **BullMQ Worker** | Daily reminder job (8 PM) logs all patients with fewer than 4 readings that day. |
+| **Doctor role** | Doctor dashboard: add/remove patients by email, view their daily/MTD/monthly reports with charts. |
+| **Docker** | `docker-compose.yml` for one-command startup (PostgreSQL + Redis + API + React). |
 
 ---
 
-## Project structure
+## 📁 Project structure
 
 ```
 Kenpath/
@@ -68,18 +31,20 @@ Kenpath/
 │   ├── src/
 │   │   ├── app.js
 │   │   ├── index.js
-│   │   ├── db/          # Pool, migrate.js, seed.js
-│   │   ├── routes/      # auth.js, readings.js, reports.js
-│   │   ├── controllers/
-│   │   ├── middleware/  # auth, errorHandler, validate
-│   │   └── validators/
+│   │   ├── db/          # Pool (pg), redis.js, migrate.js, seed.js
+│   │   ├── routes/      # auth.js, readings.js, reports.js, doctor.js
+│   │   ├── controllers/ # authController, readingsController, reportsController, doctorController
+│   │   ├── middleware/  # auth, requireRole, errorHandler, validate
+│   │   ├── validators/
+│   │   ├── queues/      # reminderQueue.js (BullMQ)
+│   │   └── workers/     # reminderWorker.js (BullMQ)
 │   └── tests/           # Jest + Supertest integration tests
 └── client/              # React (CRA)
     ├── src/
     │   ├── api/         # Axios wrappers
     │   ├── components/  # Navbar, ReadingForm, ReadingsTable, Modal, ReportView
     │   ├── context/     # AuthContext
-    │   ├── pages/       # LoginPage, RegisterPage, ReadingsPage, ReportsPage
+    │   ├── pages/       # LoginPage, RegisterPage, ReadingsPage, ReportsPage, DoctorDashboardPage
     │   ├── utils/       # helpers, constants
     │   └── __tests__/   # React Testing Library
     └── public/
@@ -87,23 +52,23 @@ Kenpath/
 
 ---
 
-## Quick start (without Docker)
+## 🚀 Quick start (without Docker)
 
 ### Prerequisites
 
 - Node.js 18+ and npm
-- PostgreSQL 14+ running locally
+- PostgreSQL 16+ running locally
+- Redis (optional — required for caching & BullMQ worker)
+  - Windows: **[Memurai Developer Edition](https://www.memurai.com/get-memurai)** (free)
+  - Linux/macOS: `sudo apt install redis-server` / `brew install redis`
 
 ### 1. Clone & install
 
 ```bash
-git clone <your-repo-url>
-cd Kenpath
+git clone https://github.com/Kritansh-Tank/sweety
+cd sweety
 
-# Install server deps
 cd server && npm install
-
-# Install client deps
 cd ../client && npm install
 ```
 
@@ -117,6 +82,7 @@ DATABASE_URL=postgresql://postgres:password@localhost:5432/sweety
 JWT_SECRET=your_super_secret_jwt_key_change_in_production
 JWT_EXPIRES_IN=7d
 NODE_ENV=development
+REDIS_URL=redis://localhost:6379
 ```
 
 **Client** (`client/.env` — copy from `.env.example`):
@@ -128,31 +94,39 @@ REACT_APP_API_URL=http://localhost:5000/api
 ### 3. Set up the database
 
 ```bash
-# Create the database in psql
+# Create the database
 psql -U postgres -c "CREATE DATABASE sweety;"
 
-# Run migrations (creates tables)
+# Run migrations (creates tables: users, readings, doctor_patients)
 cd server
 node src/db/migrate.js
 
-# Seed demo data (creates demo user + 30 days of sample readings)
+# Seed demo data
 node src/db/seed.js
 ```
 
 Demo credentials after seeding:
-- **Email:** `demo@sweety.app`
-- **Password:** `Demo@1234`
+
+| Role | Email | Password |
+|---|---|---|
+| 🧑‍🦽 Patient | `demo@sweety.app` | `Demo@1234` |
+| 🩺 Doctor | `doctor@sweety.app` | `Doctor@1234` |
 
 ### 4. Run the server
 
 ```bash
 cd server
 npm run dev        # dev mode (nodemon)
-# or
-npm start          # production mode
 ```
 
-API is available at `http://localhost:5000/api`.
+If Redis is running, you will see:
+```
+🍬 Sweety server running on port 5000
+[BullMQ] Reminder worker started.
+[BullMQ] Daily reminder job scheduled (every day at 20:00).
+```
+
+If Redis is **not** running, the app still works — caching and BullMQ are silently skipped.
 
 ### 5. Run the client
 
@@ -165,42 +139,31 @@ App opens at `http://localhost:3000`.
 
 ---
 
-## Docker (optional)
+## 🐳 Docker (optional)
 
-One-command startup (starts PostgreSQL, runs migrations, starts API and React):
+One-command startup (PostgreSQL + Redis + API + React):
 
 ```bash
 docker compose up --build
 ```
 
-- Frontend: `http://localhost:3000`
-- API: `http://localhost:5000`
-
-> Run the seed script after first start:
-> ```bash
-> docker compose exec server node src/db/seed.js
-> ```
+Then seed:
+```bash
+docker compose exec server node src/db/seed.js
+```
 
 ---
 
-## Running tests
+## 🧪 Running tests
 
 ### Backend (Jest + Supertest)
-
-Tests require a running PostgreSQL database (the same one configured in `.env`).
 
 ```bash
 cd server
 npm test
 ```
 
-Covers:
-- Register (success, duplicate, missing fields, short password)
-- Login (success, wrong password, unknown user)
-- Create reading (success, future date, out-of-range value, duplicate slot, >4/day)
-- Get readings (pagination)
-- Update reading (success, 404)
-- Delete reading (success, 404)
+Covers: register, login, create/read/update/delete readings, pagination, all validation rules.
 
 ### Frontend (React Testing Library)
 
@@ -209,37 +172,33 @@ cd client
 npm test
 ```
 
-Covers `ReadingForm`:
-- All fields rendered
-- Empty value error
-- Value < 40 error
-- Value > 600 error
-- Future date error
-- Successful submit calls API with correct data
-- API error shown in UI
-- Edit mode renders "Update reading" button
+Covers `ReadingForm`: empty value, out-of-range value, future date, successful submit, API error display, edit mode.
 
 ---
 
-## API reference
+## 🌐 API reference
 
 All protected routes require: `Authorization: Bearer <token>`
 
-| Method | Route | Auth | Description |
+| Method | Route | Role | Description |
 |--------|-------|------|-------------|
-| `POST` | `/api/auth/register` | ❌ | Register new user |
-| `POST` | `/api/auth/login`    | ❌ | Log in |
-| `GET`  | `/api/readings`      | ✅ | List readings (paginated) |
-| `POST` | `/api/readings`      | ✅ | Add a reading |
-| `PUT`  | `/api/readings/:id`  | ✅ | Update a reading |
-| `DELETE` | `/api/readings/:id` | ✅ | Delete a reading |
-| `GET`  | `/api/reports?type=daily&date=YYYY-MM-DD` | ✅ | Generate report |
+| `POST` | `/api/auth/register` | ❌ | Register (patient or doctor) |
+| `POST` | `/api/auth/login` | ❌ | Log in |
+| `GET` | `/api/readings` | patient | List readings (paginated) |
+| `POST` | `/api/readings` | patient | Add a reading |
+| `PUT` | `/api/readings/:id` | patient | Update a reading |
+| `DELETE` | `/api/readings/:id` | patient | Delete a reading |
+| `GET` | `/api/reports` | patient | Generate report (`?type=daily&date=YYYY-MM-DD`) |
+| `GET` | `/api/doctor/patients` | doctor | List assigned patients |
+| `POST` | `/api/doctor/patients` | doctor | Add patient by email |
+| `DELETE` | `/api/doctor/patients/:id` | doctor | Remove patient |
+| `GET` | `/api/doctor/patients/:id/reports` | doctor | View patient report |
 
 **Report types:** `daily` · `month_to_date` · `monthly`
 
 ---
 
-## Validation rules
+## 📋 Validation rules
 
 | Rule | Error message |
 |------|--------------|
@@ -251,24 +210,53 @@ All protected routes require: `Authorization: Bearer <token>`
 
 ---
 
-## Notes
+## ⚡ Bonus features
+
+### Redis caching
+Report results are cached in Redis with the key `report:{userId}:{type}:{date}` (5-minute TTL). The cache is automatically invalidated whenever a reading is created, updated, or deleted for that user. If Redis is unavailable, caching is silently skipped — the app continues to work normally.
+
+### BullMQ daily reminder
+A repeatable BullMQ job fires every day at 20:00 (`0 20 * * *`). It queries all patients and logs anyone who has logged fewer than 4 readings that day. In a production app this would trigger an email or push notification. The worker starts automatically with the server and is gracefully skipped if Redis is unavailable.
+
+### Doctor role
+Doctors register with the "Doctor" role toggle on the sign-up page. After logging in they see a **Doctor Dashboard** instead of the patient pages:
+- Add patients by email address
+- Remove patients from their list
+- View any assigned patient's daily, month-to-date, or monthly glucose reports (with Recharts line chart)
+
+Patients cannot access doctor routes; doctors cannot access patient routes.
+
+---
+
+## 🗒️ Notes
 
 ### Assumptions
 
-- **Slots are fixed.** The four time slots are hardcoded as defined in the spec. I didn't add a custom-slot feature as it wasn't required.
-- **Dates are stored as SQL `DATE`** (no timezone). The app treats all dates as local calendar dates. This is appropriate for a personal glucose tracker.
-- **JWT stored in `localStorage`.** A production app would use `HttpOnly` cookies; localStorage was chosen for simplicity given the fresher scope.
-- **No email verification.** Users can register with any email. Email verification would be added for a production release.
-- **Average rounded to 1 decimal** as specified. The rounding uses `toFixed(1)` which is standard JS rounding.
-- **Previous month report:** When the current date is in a month with no previous month defined (e.g., month of database creation), an empty state is shown.
+- **Slots are fixed.** The four time slots are hardcoded as defined in the spec.
+- **Dates are stored as SQL `DATE`** (no timezone). `pg` is configured with `types.setTypeParser(1082, val => val)` to return dates as plain `YYYY-MM-DD` strings, avoiding the UTC midnight off-by-one issue in timezones ahead of UTC (e.g. IST UTC+5:30).
+- **JWT stored in `localStorage`.** A production app would use `HttpOnly` cookies; localStorage was chosen for simplicity.
+- **No email verification.** Users can register with any email.
+- **Doctor assignment is unidirectional.** A doctor adds patients by email; patients don't need to approve. A real app would include a request/approval flow.
+- **BullMQ reminder logs to console.** In production, this would integrate with an email or push-notification service.
+- **Redis is optional.** The app degrades gracefully — all features except caching and the BullMQ worker work without Redis.
 
 ### What I'd improve with more time
 
 1. **Refresh tokens** – Currently JWTs expire in 7 days with no refresh mechanism.
-2. **Input debouncing on reports** – The report auto-fetches on every date change; a debounce would reduce server load.
-3. **Redis caching** – Report queries could be cached and invalidated on reading changes.
-4. **BullMQ background jobs** – A daily job to log/remind users who have fewer than 4 readings.
-5. **Doctor role** – A second user role with read-only access to assigned patients' reports.
-6. **More chart types** – Bar chart for daily slot comparison, heatmap for monthly overview.
-7. **PWA** – Service worker + manifest so the app works offline (useful for patients who may not always have internet).
-8. **i18n** – Localise error messages and labels for regional clinics.
+2. **Email notifications** – Hook the BullMQ reminder into an email service (Nodemailer + SendGrid).
+3. **Patient approval flow** – Let patients accept or reject doctor assignment requests.
+4. **More chart types** – Bar chart for daily slot comparison, heatmap for monthly overview.
+5. **PWA** – Service worker + manifest so the app works offline.
+6. **i18n** – Localise error messages and labels for regional clinics.
+
+---
+
+## 🖼️ Screenshots
+
+See the `assets/` folder in this repository.
+
+---
+
+## 👤 Author
+
+Kritansh — submitted for the Kenpath Junior Full Stack Developer assignment (deadline: 3 December 2026).
