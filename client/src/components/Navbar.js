@@ -21,7 +21,7 @@ export default function Navbar() {
       <div className="navbar-links">
         {isDoctor ? (
           <NavLink to="/doctor" className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>
-            🩺 My Patients
+            My Patients
           </NavLink>
         ) : (
           <>

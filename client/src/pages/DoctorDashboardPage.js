@@ -7,25 +7,25 @@ import { todayStr, extractError } from '../utils';
 import ReportView from '../components/ReportView';
 
 const REPORT_TYPES = [
-  { key: 'daily',         label: '📅 Daily' },
+  { key: 'daily', label: '📅 Daily' },
   { key: 'month_to_date', label: '📆 Month-to-date' },
-  { key: 'monthly',       label: '🗓️ Prev month' },
+  { key: 'monthly', label: '🗓️ Prev month' },
 ];
 
 export default function DoctorDashboardPage() {
-  const [patients,    setPatients]    = useState([]);
-  const [loading,     setLoading]     = useState(true);
-  const [addEmail,    setAddEmail]    = useState('');
-  const [addErr,      setAddErr]      = useState('');
-  const [addOk,       setAddOk]       = useState('');
-  const [adding,      setAdding]      = useState(false);
-  const [selected,    setSelected]    = useState(null);   // { id, name }
-  const [reportType,  setReportType]  = useState('daily');
-  const [reportDate,  setReportDate]  = useState(todayStr());
-  const [report,      setReport]      = useState(null);
-  const [repLoading,  setRepLoading]  = useState(false);
-  const [repErr,      setRepErr]      = useState('');
-  const [pageErr,     setPageErr]     = useState('');
+  const [patients, setPatients] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [addEmail, setAddEmail] = useState('');
+  const [addErr, setAddErr] = useState('');
+  const [addOk, setAddOk] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [selected, setSelected] = useState(null);   // { id, name }
+  const [reportType, setReportType] = useState('daily');
+  const [reportDate, setReportDate] = useState(todayStr());
+  const [report, setReport] = useState(null);
+  const [repLoading, setRepLoading] = useState(false);
+  const [repErr, setRepErr] = useState('');
+  const [pageErr, setPageErr] = useState('');
 
   // ── Load patient list ──────────────────────────────────────────────────────
   const loadPatients = useCallback(async () => {
@@ -102,7 +102,7 @@ export default function DoctorDashboardPage() {
   return (
     <div>
       <div className="page-header">
-        <h1 className="page-title">🩺 Doctor Dashboard</h1>
+        <h1 className="page-title">Doctor Dashboard</h1>
       </div>
 
       {pageErr && <div className="alert alert-error">⚠️ {pageErr}</div>}
@@ -117,7 +117,7 @@ export default function DoctorDashboardPage() {
               Add patient
             </h3>
             {addErr && <div className="alert alert-error" style={{ marginBottom: '.5rem' }}>⚠️ {addErr}</div>}
-            {addOk  && <div className="alert alert-success" style={{ marginBottom: '.5rem' }}>✅ {addOk}</div>}
+            {addOk && <div className="alert alert-success" style={{ marginBottom: '.5rem' }}>✅ {addOk}</div>}
             <form onSubmit={handleAdd}>
               <div className="form-group" style={{ marginBottom: '.5rem' }}>
                 <input
