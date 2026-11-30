@@ -8,7 +8,7 @@ export default function RegisterPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'patient' });
   const [errors, setErrors] = useState({});
   const [apiErr, setApiErr] = useState('');
   const [loading, setLoading] = useState(false);
@@ -91,8 +91,26 @@ export default function RegisterPage() {
             {errors.password && <p className="field-error">{errors.password}</p>}
           </div>
 
+          {/* Role selector */}
+          <div className="form-group">
+            <label>I am registering as</label>
+            <div style={{ display: 'flex', gap: '.75rem' }}>
+              {['patient', 'doctor'].map(r => (
+                <button
+                  key={r}
+                  type="button"
+                  className={`btn ${form.role === r ? 'btn-primary' : 'btn-secondary'}`}
+                  style={{ flex: 1, justifyContent: 'center' }}
+                  onClick={() => set('role', r)}
+                >
+                  {r === 'patient' ? '🧑‍🦽 Patient' : '🩺 Doctor'}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} disabled={loading}>
-            {loading ? 'Creating account…' : 'Create account'}
+            {loading ? 'Creating account…' : `Create ${form.role} account`}
           </button>
         </form>
 

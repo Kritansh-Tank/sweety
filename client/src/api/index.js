@@ -54,3 +54,27 @@ export async function apiGetReport({ type, date }) {
   return res.data;
 }
 
+// ── Doctor ────────────────────────────────────────────────────────────────────
+export async function apiGetPatients() {
+  const res = await axios.get(`${BASE}/doctor/patients`, { headers: authHeaders() });
+  return res.data;
+}
+
+export async function apiAddPatient(email) {
+  const res = await axios.post(`${BASE}/doctor/patients`, { email }, { headers: authHeaders() });
+  return res.data;
+}
+
+export async function apiRemovePatient(patientId) {
+  const res = await axios.delete(`${BASE}/doctor/patients/${patientId}`, { headers: authHeaders() });
+  return res.data;
+}
+
+export async function apiGetPatientReport(patientId, { type, date }) {
+  const res = await axios.get(`${BASE}/doctor/patients/${patientId}/reports`, {
+    headers: authHeaders(),
+    params: { type, date },
+  });
+  return res.data;
+}
+
