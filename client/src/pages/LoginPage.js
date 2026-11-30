@@ -88,8 +88,13 @@ export default function LoginPage() {
         </p>
 
         <div style={{ marginTop: '1rem', padding: '.75rem', background: '#f1f5f9', borderRadius: '7px', fontSize: '.8rem', color: '#64748b' }}>
-          <strong>Demo account:</strong><br />
+          <strong>Demo Patient account:</strong><br />
           Email: demo@sweety.app &nbsp;|&nbsp; Password: Demo@1234
+        </div>
+
+        <div style={{ marginTop: '1rem', padding: '.75rem', background: '#f1f5f9', borderRadius: '7px', fontSize: '.8rem', color: '#64748b' }}>
+          <strong>Demo Doctor account:</strong><br />
+          Email: doctor@sweety.app &nbsp;|&nbsp; Password: Doctor@1234
         </div>
       </div>
     </div>

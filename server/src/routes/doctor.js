@@ -20,3 +20,4 @@ router.delete('/patients/:patientId',        removePatient);
 router.get('/patients/:patientId/reports',   getPatientReport);
 
 module.exports = router;
+

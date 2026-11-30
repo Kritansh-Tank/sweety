@@ -16,7 +16,7 @@ export default function Navbar() {
   return (
     <nav className="navbar">
       <span className="navbar-brand">
-        <span>🍬</span> Sweety
+        Sweety – Blood Glucose Tracker
       </span>
       <div className="navbar-links">
         {isDoctor ? (

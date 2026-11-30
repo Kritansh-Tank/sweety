@@ -71,3 +71,4 @@ function startReminderWorker() {
 }
 
 module.exports = { startReminderWorker };
+

@@ -193,3 +193,4 @@ function fmtLabel(dateStr) {
 }
 
 module.exports = { getPatients, addPatient, removePatient, getPatientReport, getPatientInfo };
+

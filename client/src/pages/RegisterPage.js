@@ -103,7 +103,7 @@ export default function RegisterPage() {
                   style={{ flex: 1, justifyContent: 'center' }}
                   onClick={() => set('role', r)}
                 >
-                  {r === 'patient' ? '🧑‍🦽 Patient' : '🩺 Doctor'}
+                  {r === 'patient' ? 'Patient' : 'Doctor'}
                 </button>
               ))}
             </div>
