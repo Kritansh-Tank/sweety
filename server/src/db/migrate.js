@@ -8,8 +8,14 @@ CREATE TABLE IF NOT EXISTS users (
   name       VARCHAR(100) NOT NULL,
   email      VARCHAR(255) NOT NULL UNIQUE,
   password   VARCHAR(255) NOT NULL,
+  role       VARCHAR(20)  NOT NULL DEFAULT 'patient'
+               CHECK (role IN ('patient', 'doctor')),
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Add role column if upgrading from earlier schema
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'patient'
+  CHECK (role IN ('patient', 'doctor'));
 
 -- Readings table
 CREATE TABLE IF NOT EXISTS readings (
@@ -25,6 +31,19 @@ CREATE TABLE IF NOT EXISTS readings (
 );
 
 CREATE INDEX IF NOT EXISTS idx_readings_user_date ON readings(user_id, date);
+
+-- Doctor ↔ patient assignments
+CREATE TABLE IF NOT EXISTS doctor_patients (
+  id         SERIAL PRIMARY KEY,
+  doctor_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  patient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (doctor_id, patient_id),
+  CHECK (doctor_id != patient_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_dp_doctor  ON doctor_patients(doctor_id);
+CREATE INDEX IF NOT EXISTS idx_dp_patient ON doctor_patients(patient_id);
 `;
 
 async function migrate() {

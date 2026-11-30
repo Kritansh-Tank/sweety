@@ -1,4 +1,5 @@
 const db = require('../db');
+const { invalidateReportCache } = require('../db/redis');
 
 const SLOT_LABELS = {
   morning_fasting:  'Morning (fasting)',
@@ -57,6 +58,7 @@ async function createReading(req, res, next) {
        RETURNING id, date, slot, value, created_at, updated_at`,
       [userId, date, slot, value]
     );
+    await invalidateReportCache(userId);
     res.status(201).json(formatReading(result.rows[0]));
   } catch (err) {
     if (err.code === '23505') {
@@ -95,6 +97,7 @@ async function updateReading(req, res, next) {
        RETURNING id, date, slot, value, created_at, updated_at`,
       [date, slot, value, id, userId]
     );
+    await invalidateReportCache(userId);
     res.json(formatReading(result.rows[0]));
   } catch (err) {
     if (err.code === '23505') {
@@ -117,6 +120,7 @@ async function deleteReading(req, res, next) {
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Reading not found.' });
     }
+    await invalidateReportCache(userId);
     res.json({ message: 'Reading deleted successfully.' });
   } catch (err) {
     next(err);

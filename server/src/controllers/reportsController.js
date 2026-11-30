@@ -1,11 +1,14 @@
 const db = require('../db');
+const { cacheGet, cacheSet, reportKey } = require('../db/redis');
+
+const CACHE_TTL = 300; // 5 minutes
 
 /**
  * GET /api/reports?type=daily|month_to_date|monthly&date=YYYY-MM-DD
  */
 async function getReport(req, res, next) {
   try {
-    const userId = req.user.userId;
+    const userId = req.reportUserId || req.user.userId; // doctor proxy or self
     const { type, date } = req.query;
 
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -15,6 +18,13 @@ async function getReport(req, res, next) {
     const selected = new Date(date);
     if (isNaN(selected.getTime())) {
       return res.status(400).json({ error: 'Invalid date.' });
+    }
+
+    // ── Cache lookup ──────────────────────────────────────────────────────────
+    const key = reportKey(userId, type, date);
+    const cached = await cacheGet(key);
+    if (cached) {
+      return res.json(JSON.parse(cached));
     }
 
     let startDate, endDate, label;
@@ -55,22 +65,6 @@ async function getReport(req, res, next) {
 
     const readings = readingsRes.rows;
 
-    if (readings.length === 0) {
-      return res.json({
-        type,
-        label,
-        startDate,
-        endDate,
-        summary: null,
-        readings: [],
-      });
-    }
-
-    const values = readings.map((r) => r.value);
-    const highest = Math.max(...values);
-    const lowest  = Math.min(...values);
-    const average = parseFloat((values.reduce((a, b) => a + b, 0) / values.length).toFixed(1));
-
     const SLOT_LABELS = {
       morning_fasting:  'Morning (fasting)',
       after_breakfast:  'After breakfast',
@@ -78,20 +72,33 @@ async function getReport(req, res, next) {
       after_dinner:     'After dinner',
     };
 
-    res.json({
-      type,
-      label,
-      startDate,
-      endDate,
-      summary: { highest, lowest, average, count: readings.length },
-      readings: readings.map((r) => ({
-        id:        r.id,
-        date:      r.date instanceof Date ? r.date.toISOString().split('T')[0] : r.date,
-        slot:      r.slot,
-        slotLabel: SLOT_LABELS[r.slot] || r.slot,
-        value:     r.value,
-      })),
-    });
+    let payload;
+    if (readings.length === 0) {
+      payload = { type, label, startDate, endDate, summary: null, readings: [] };
+    } else {
+      const values = readings.map((r) => r.value);
+      payload = {
+        type, label, startDate, endDate,
+        summary: {
+          highest: Math.max(...values),
+          lowest:  Math.min(...values),
+          average: parseFloat((values.reduce((a, b) => a + b, 0) / values.length).toFixed(1)),
+          count:   readings.length,
+        },
+        readings: readings.map((r) => ({
+          id:        r.id,
+          date:      r.date instanceof Date ? r.date.toISOString().split('T')[0] : r.date,
+          slot:      r.slot,
+          slotLabel: SLOT_LABELS[r.slot] || r.slot,
+          value:     r.value,
+        })),
+      };
+    }
+
+    // Store in cache (5 min TTL) – silently skipped if Redis unavailable
+    await cacheSet(key, JSON.stringify(payload), CACHE_TTL);
+
+    res.json(payload);
   } catch (err) {
     next(err);
   }

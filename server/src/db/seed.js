@@ -4,17 +4,38 @@ const db = require('./index');
 
 async function seed() {
   try {
-    // Create demo user
+    // ── Demo patient ─────────────────────────────────────────────────────────
     const hash = await bcrypt.hash('Demo@1234', 10);
     const userRes = await db.query(
-      `INSERT INTO users (name, email, password)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name
+      `INSERT INTO users (name, email, password, role)
+       VALUES ($1, $2, $3, 'patient')
+       ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, role = 'patient'
        RETURNING id`,
       ['Demo Patient', 'demo@sweety.app', hash]
     );
     const userId = userRes.rows[0].id;
-    console.log(`✅  Demo user created (id=${userId})`);
+    console.log(`✅  Demo patient created (id=${userId})`);
+
+    // ── Demo doctor ──────────────────────────────────────────────────────────
+    const doctorHash = await bcrypt.hash('Doctor@1234', 10);
+    const doctorRes = await db.query(
+      `INSERT INTO users (name, email, password, role)
+       VALUES ($1, $2, $3, 'doctor')
+       ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, role = 'doctor'
+       RETURNING id`,
+      ['Dr. Demo', 'doctor@sweety.app', doctorHash]
+    );
+    const doctorId = doctorRes.rows[0].id;
+    console.log(`✅  Demo doctor  created (id=${doctorId})`);
+
+    // Assign demo patient to demo doctor
+    await db.query(
+      `INSERT INTO doctor_patients (doctor_id, patient_id)
+       VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+      [doctorId, userId]
+    );
+    console.log('✅  Demo patient assigned to demo doctor');
+
 
     // Generate 30 days of sample readings (past month)
     const slots = ['morning_fasting', 'after_breakfast', 'after_lunch', 'after_dinner'];
@@ -61,8 +82,8 @@ async function seed() {
     console.log(`✅  Inserted ${rows.length} sample readings over 30 days.`);
     console.log('');
     console.log('  Demo credentials:');
-    console.log('    Email   : demo@sweety.app');
-    console.log('    Password: Demo@1234');
+    console.log('    Patient  → Email: demo@sweety.app   | Password: Demo@1234');
+    console.log('    Doctor   → Email: doctor@sweety.app | Password: Doctor@1234');
     process.exit(0);
   } catch (err) {
     console.error('❌  Seed failed:', err.message);
