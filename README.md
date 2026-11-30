@@ -1,4 +1,4 @@
-# 🍬 Sweety – Blood Glucose Tracker
+# Sweety – Blood Glucose Tracker
 
 A full-stack web app that lets a diabetes patient record up to **4 blood glucose readings per day** and view **daily, month-to-date, and monthly reports**. Includes a **doctor role** that can view reports of assigned patients.
 
@@ -6,7 +6,51 @@ A full-stack web app that lets a diabetes patient record up to **4 blood glucose
 
 ---
 
-## ✨ Features
+## User Interface
+
+- Register page
+
+  ![Register](assets/Register.png)
+
+- Login page
+
+  ![Login](assets/Login.png)
+
+- Readings list (with data)
+
+  ![Readings](assets/Readings.png)
+
+- Add reading modal
+
+  ![Modal](assets/Modal.png)
+
+- Validation error
+
+  ![Validation](assets/Validation.png)
+
+- Reports page — Daily
+
+  ![Daily](assets/Daily.png)
+
+- Reports page — Daily Chart
+
+  ![Chart](assets/Chart.png)
+
+- Reports page — Month-to-date
+
+  ![Month](assets/Month.png)
+
+- Reports page — Month-to-date Chart
+
+  ![Charts](assets/Charts.png)
+
+- Doctor Dashboard
+
+  ![Doctor](assets/Doctor.png)
+
+---
+
+## Features
 
 | Feature | Details |
 |---|---|
@@ -23,7 +67,7 @@ A full-stack web app that lets a diabetes patient record up to **4 blood glucose
 
 ---
 
-## 📁 Project structure
+## Project structure
 
 ```
 Kenpath/
@@ -52,7 +96,7 @@ Kenpath/
 
 ---
 
-## 🚀 Quick start (without Docker)
+## Quick start (without Docker)
 
 ### Prerequisites
 
@@ -109,8 +153,8 @@ Demo credentials after seeding:
 
 | Role | Email | Password |
 |---|---|---|
-| 🧑‍🦽 Patient | `demo@sweety.app` | `Demo@1234` |
-| 🩺 Doctor | `doctor@sweety.app` | `Doctor@1234` |
+| Patient | `demo@sweety.app` | `Demo@1234` |
+| Doctor | `doctor@sweety.app` | `Doctor@1234` |
 
 ### 4. Run the server
 
@@ -121,7 +165,7 @@ npm run dev        # dev mode (nodemon)
 
 If Redis is running, you will see:
 ```
-🍬 Sweety server running on port 5000
+Sweety server running on port 5000
 [BullMQ] Reminder worker started.
 [BullMQ] Daily reminder job scheduled (every day at 20:00).
 ```
@@ -139,7 +183,7 @@ App opens at `http://localhost:3000`.
 
 ---
 
-## 🐳 Docker (optional)
+## Docker (optional)
 
 One-command startup (PostgreSQL + Redis + API + React):
 
@@ -154,7 +198,7 @@ docker compose exec server node src/db/seed.js
 
 ---
 
-## 🧪 Running tests
+## Running tests
 
 ### Backend (Jest + Supertest)
 
@@ -176,7 +220,7 @@ Covers `ReadingForm`: empty value, out-of-range value, future date, successful s
 
 ---
 
-## 🌐 API reference
+## API reference
 
 All protected routes require: `Authorization: Bearer <token>`
 
@@ -198,7 +242,7 @@ All protected routes require: `Authorization: Bearer <token>`
 
 ---
 
-## 📋 Validation rules
+## Validation rules
 
 | Rule | Error message |
 |------|--------------|
@@ -210,7 +254,7 @@ All protected routes require: `Authorization: Bearer <token>`
 
 ---
 
-## ⚡ Bonus features
+## Bonus features
 
 ### Redis caching
 Report results are cached in Redis with the key `report:{userId}:{type}:{date}` (5-minute TTL). The cache is automatically invalidated whenever a reading is created, updated, or deleted for that user. If Redis is unavailable, caching is silently skipped — the app continues to work normally.
@@ -228,7 +272,7 @@ Patients cannot access doctor routes; doctors cannot access patient routes.
 
 ---
 
-## 🗒️ Notes
+## Notes
 
 ### Assumptions
 
@@ -250,13 +294,3 @@ Patients cannot access doctor routes; doctors cannot access patient routes.
 6. **i18n** – Localise error messages and labels for regional clinics.
 
 ---
-
-## 🖼️ Screenshots
-
-See the `assets/` folder in this repository.
-
----
-
-## 👤 Author
-
-Kritansh — submitted for the Kenpath Junior Full Stack Developer assignment (deadline: 3 December 2026).
