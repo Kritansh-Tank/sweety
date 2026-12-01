@@ -256,13 +256,27 @@ All protected routes require: `Authorization: Bearer <token>`
 
 ## Bonus features
 
-### Redis caching
+All 7 optional bonus tasks from the assignment are implemented:
+
+### 1. Pagination on `GET /api/readings`
+Supports `?page=1&limit=20` (default `limit=20`, max `100`) using SQL `LIMIT`/`OFFSET` and returns `{ data, pagination: { page, limit, total, totalPages } }`. The Readings page renders pagination controls whenever readings span multiple pages.
+
+### 2. Charts (Recharts)
+`ReportView` includes a **Show chart / Hide chart** toggle that renders a responsive Recharts `LineChart` plotting each of the 4 time slots over the report date range, complete with `Low` (70 mg/dL) and `High` (140 mg/dL) reference lines.
+
+### 3. Docker (`docker-compose.yml`)
+Includes `docker-compose.yml` along with `server/Dockerfile`, `client/Dockerfile`, and `client/nginx.conf` to start PostgreSQL 16 (`db`), Redis 7 (`redis`), the Express API (`server`, running `migrate.js` on startup), and the Nginx-served React frontend (`client`) with one command (`docker compose up --build`).
+
+### 4. Frontend tests (React Testing Library)
+`client/src/__tests__/ReadingForm.test.js` tests the `ReadingForm` component: rendering all fields, empty-value validation, `< 40` and `> 600` range validation, future-date validation, valid form submission payload, API error rendering, and edit-mode button labeling.
+
+### 5. Redis caching
 Report results are cached in Redis with the key `report:{userId}:{type}:{date}` (5-minute TTL). The cache is automatically invalidated whenever a reading is created, updated, or deleted for that user. If Redis is unavailable, caching is silently skipped — the app continues to work normally.
 
-### BullMQ daily reminder
+### 6. BullMQ daily reminder
 A repeatable BullMQ job fires every day at 20:00 (`0 20 * * *`). It queries all patients and logs anyone who has logged fewer than 4 readings that day. In a production app this would trigger an email or push notification. The worker starts automatically with the server and is gracefully skipped if Redis is unavailable.
 
-### Doctor role
+### 7. Doctor role
 Doctors register with the "Doctor" role toggle on the sign-up page. After logging in they see a **Doctor Dashboard** instead of the patient pages:
 - Add patients by email address
 - Remove patients from their list
